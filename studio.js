@@ -20,7 +20,7 @@ const ranges = [
   { id: "xOffset", label: "左右位置", min: -960, max: 960, initial: 0, axis: "x" },
   { id: "xSpacing", label: "2列の間隔", min: 0, max: 1800, initial: 650, axis: "x" },
   { id: "verticalGap", label: "名前どうしの横の余白", min: 0, max: 360, initial: 108 },
-  { id: "maxFontSize", label: "文字サイズ", min: 8, max: 280, initial: 48 },
+  { id: "maxFontSize", label: "文字サイズ", min: 8, max: 280, initial: 30 },
   { id: "lineDistance", label: "文字からの距離", min: -60, max: 160, initial: 30 },
   { id: "lineWidth", label: "線の太さ", min: 0.5, max: 12, step: 0.5, initial: 1.5 }
 ];
@@ -333,7 +333,7 @@ async function exportCards(all) {
   const output = document.createElement("canvas");
   try {
     const letters = cards.flatMap(card => card.names).join("");
-    if (letters) await document.fonts.load("700 48px " + fontFamily, letters).catch(() => {});
+    if (letters) await document.fonts.load("700 " + settings.maxFontSize + "px " + fontFamily, letters).catch(() => {});
     const files = [];
     for (const { index, names } of cards) {
       renderCard(output, names, art, settings, index);
