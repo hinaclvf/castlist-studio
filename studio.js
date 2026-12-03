@@ -19,6 +19,7 @@ const ranges = [
   { id: "yOffset", label: "上下位置", min: 0, max: 1080, initial: 480, axis: "y" },
   { id: "xOffset", label: "左右位置", min: -960, max: 960, initial: 0, axis: "x" },
   { id: "xSpacing", label: "2列の間隔", min: 0, max: 1800, initial: 650, axis: "x" },
+  { id: "verticalGap", label: "名前どうしの横の余白", min: 0, max: 360, initial: 108 },
   { id: "maxFontSize", label: "文字サイズ", min: 8, max: 280, initial: 48 },
   { id: "lineDistance", label: "文字からの距離", min: -60, max: 160, initial: 30 },
   { id: "lineWidth", label: "線の太さ", min: 0.5, max: 12, step: 0.5, initial: 1.5 }
@@ -190,9 +191,13 @@ function syncStyle() {
     byId(item.id + "-value").value = value;
     byId(item.id).setAttribute("aria-valuetext", value);
   }
-  byId("xSpacing").closest(".range").hidden = style.columns === "1";
-  byId("grad-start-side").textContent = style.writingMode === "vertical" ? "上" : "左";
-  byId("grad-end-side").textContent = style.writingMode === "vertical" ? "下" : "右";
+  const vertical = style.writingMode === "vertical";
+  byId("group-label").textContent = vertical ? "名簿の段数" : "名簿の列数";
+  for (const option of byId("columns").options) option.textContent = option.value + (vertical ? "段" : "列");
+  byId("xSpacing").closest(".range").hidden = vertical || style.columns === "1";
+  byId("verticalGap").closest(".range").hidden = !vertical;
+  byId("grad-start-side").textContent = vertical ? "上" : "左";
+  byId("grad-end-side").textContent = vertical ? "下" : "右";
   byId("gradient-colors").querySelectorAll("input").forEach(input => { input.disabled = !style.gradMode; });
 }
 

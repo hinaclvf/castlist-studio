@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="assets/noto-serif-jp/index.css">
   <link rel="stylesheet" href="studio.css?v=2">
   <script src="roster.js?v=2" defer></script>
-  <script src="layout.js" defer></script>
+  <script src="layout.js?v=3" defer></script>
   <script src="zip.js" defer></script>
-  <script src="studio.js?v=2" defer></script>
+  <script src="studio.js?v=3" defer></script>
 </head>
 <body>
   <header class="masthead"><div class="shell masthead-inner">
@@ -71,7 +71,7 @@
         <section id="style-panel" class="panel editor-body" aria-labelledby="style-title">
           <div class="section-heading"><h2 id="style-title">文字と下線</h2><button type="button" class="text-button" id="reset-style">初期値に戻す</button></div>
           <div class="layout-choices">
-            <label for="columns">名簿の列数<select id="columns"><option value="1">1列</option><option value="2" selected>2列</option></select></label>
+            <label for="columns"><span id="group-label">名簿の列数</span><select id="columns"><option value="1">1列</option><option value="2" selected>2列</option></select></label>
             <label for="writingMode">名前の書き方<select id="writingMode"><option value="horizontal">横書き</option><option value="vertical">縦書き</option></select></label>
           </div>
           <div id="position-fields"></div>
@@ -98,7 +98,7 @@
       <li><strong>名簿を入力する</strong><p>名簿が1つなら「第1」を使います。「キャスト名」に1行につき1名を入力してください。たとえば「レイ（受付）」と入力すると、括弧も含めて画像に載ります。</p></li>
       <li><strong>複数の名簿を作る</strong><p>「第1」〜「第4」で編集する名簿を選べます。表計算ソフトから貼り付けるときは、1つの名簿を1列にまとめ、画像に載せたいセルを2〜4列分コピーします。左の列から順に第1、第2…に入ります。</p></li>
       <li><strong>背景と画像の向きを選ぶ</strong><p>背景は「墨流し」から始まります。「画像を選択」で手元の画像を使えます。プレビューの「画像の向き」で横長・縦長を選びます。手元の画像には「元の比率」も使えます。</p></li>
-      <li><strong>名前の並べ方を決める</strong><p>「名簿と背景」の下にある「文字と下線」で、1列・2列と横書き・縦書きを組み合わせます。縦書きでは名前を上から下に読み、線は名前の右側に入ります。位置、文字サイズ、色、線の太さやグラデーションはプレビューで確認しながら調整できます。</p></li>
+      <li><strong>名前の並べ方を決める</strong><p>「文字と下線」で横書きか縦書きを選びます。横書きは1列・2列を選べます。縦書きは一人の名前を上から下に読み、次の人は左隣に並びます。「1段」は全員が横一列に、「2段」は上段と下段に分かれます。たとえば7名なら上に4名、下に3名です。</p></li>
       <li><strong>画像を保存する</strong><p>「PNGを保存」で表示中の1枚を保存します。「一括保存」では、入力のある名簿のPNGを1つのZIPにまとめます。対応ブラウザでは、プレビューを右クリックして画像をコピーすることもできます。</p></li>
     </ol>
     <p class="hint">選択した画像と名簿はページを閉じると消えます。「元の比率」で長辺4096 pxを超える画像は、縦横比を保って縮小します。</p>

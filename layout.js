@@ -43,14 +43,19 @@ function drawRules(ctx, half, distance, thickness, scale, style) {
 }
 
 function drawRoster(ctx, names, art, style, scale, fontFamily) {
-  const columns = Number(style.columns);
   const vertical = style.writingMode === "vertical";
+  // A trailing newline or empty spreadsheet cell does not occupy a column.
+  let end = names.length;
+  while (end > 0 && !hasText(names[end - 1])) end--;
+  if (!end) return false;
+  const groupCount = Number(style.columns);
+  const perRow = vertical ? Math.ceil(end / groupCount) : groupCount;
   const slots = [];
   let rowOffset = 0;
   let lastGlyph = 0;
-  for (let i = 0; i < names.length; i += columns) {
+  for (let i = 0; i < end; i += perRow) {
     let rowDepth = 0;
-    names.slice(i, i + columns).forEach((name, column) => {
+    names.slice(i, Math.min(i + perRow, end)).forEach((name, column) => {
       if (!hasText(name)) return;
       const glyphs = vertical ? verticalGlyphs(name) : [];
       const depth = vertical ? (glyphs.length - 1) * 1.1 : 0;
@@ -60,18 +65,28 @@ function drawRoster(ctx, names, art, style, scale, fontFamily) {
     });
     rowOffset += rowDepth + 2.2;
   }
-  if (!slots.length) return false;
-
   const { width, height } = art;
   const top = style.yOffset * height / 1080;
   const center = width / 2 + style.xOffset * width / 1920;
-  const spacing = style.xSpacing * width / 1920;
   const distance = style.lineDistance * scale;
   const thickness = style.lineWidth * scale;
   const allowance = vertical ? 25 * scale : Math.max(0, distance + thickness * 3.5);
   const maxSize = style.maxFontSize * scale * (slots.length > 16 ? 0.85 : 1);
-  const fittingSize = (height - top - allowance) / (lastGlyph + 0.65);
+  let fittingSize = (height - top - allowance) / (lastGlyph + 0.65);
+  const rowWidth = width * 0.92;
+  const lineLeft = Math.max(0, thickness - distance);
+  const lineRight = Math.max(0, distance + thickness * 3.5);
+  if (vertical) {
+    const slotWidth = rowWidth / perRow;
+    fittingSize = Math.min(fittingSize, slotWidth, 2 * (slotWidth - Math.max(lineLeft, lineRight)));
+  }
   const size = Math.min(maxSize, Math.max(8 * scale, fittingSize));
+  let spacing = style.xSpacing * width / 1920;
+  if (vertical) {
+    const nameWidth = Math.max(size / 2, lineLeft) + Math.max(size / 2, lineRight);
+    const availableGap = Math.max(0, (rowWidth - perRow * nameWidth) / Math.max(1, perRow - 1));
+    spacing = nameWidth + Math.min(style.verticalGap * scale, availableGap);
+  }
   ctx.font = "700 " + size + "px " + fontFamily;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -79,7 +94,7 @@ function drawRoster(ctx, names, art, style, scale, fontFamily) {
   let clipped = false;
 
   for (const slot of slots) {
-    const columnOffset = columns === 1 ? 0 : (slot.column - 0.5) * spacing;
+    const columnOffset = (slot.column - (perRow - 1) / 2) * spacing;
     const x = center + (vertical ? -columnOffset : columnOffset);
     const y = top + slot.rowOffset * size;
     let left, right, upper, lower, half, ruleY;
