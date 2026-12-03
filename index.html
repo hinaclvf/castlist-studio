@@ -8,10 +8,11 @@
   <title>Castlist Studio | キャスト表エディター</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/noto-serif-jp/index.css">
-  <link rel="stylesheet" href="studio.css">
-  <script src="roster.js" defer></script>
+  <link rel="stylesheet" href="studio.css?v=2">
+  <script src="roster.js?v=2" defer></script>
+  <script src="layout.js" defer></script>
   <script src="zip.js" defer></script>
-  <script src="studio.js" defer></script>
+  <script src="studio.js?v=2" defer></script>
 </head>
 <body>
   <header class="masthead"><div class="shell masthead-inner">
@@ -47,56 +48,58 @@
           </div>
         </div>
       </section>
-      <section class="panel editor" aria-label="編集設定">
-        <div class="mode-switch" role="group" aria-label="編集項目">
-          <button type="button" aria-pressed="true" aria-controls="roster-panel" data-mode="roster">名簿と背景</button>
-          <button type="button" aria-pressed="false" aria-controls="style-panel" data-mode="style">文字と下線</button>
-        </div>
-        <div id="roster-panel" class="editor-body">
+      <div class="editor">
+        <section id="roster-panel" class="panel editor-body" aria-labelledby="roster-title">
+          <h2 id="roster-title">名簿と背景</h2>
           <div class="section-heading"><label class="field-title" for="names">キャスト名</label><span class="tag" id="current-label">第1インスタンス</span></div>
           <textarea id="names" spellcheck="false" aria-describedby="paste-hint" placeholder="1行に1名ずつ入力&#10;または、インスタンス割を貼り付け"></textarea>
-          <p class="hint" id="paste-hint">表をまとめて貼り付けると、第1〜第4へ自動で振り分けます。</p>
+          <p class="hint" id="paste-hint">記号や注記も入力どおりに表示します。表を貼り付けると、列ごとにインスタンスへ振り分けます。</p>
           <p hidden class="notice" id="duplicates" role="status"></p>
           <div class="divider"></div>
           <h3>背景画像</h3>
-          <label class="template-label" for="template-choice">テンプレート</label>
-          <select id="template-choice">
-            <option value="suminagashi">墨流し（汎用）</option>
-            <option value="dersotique">デルソティーク（原作）</option>
-            <option value="custom" hidden>選択した画像</option>
-          </select>
+          <div id="background-switch" hidden>
+            <label class="template-label" for="template-choice">使用する背景</label>
+            <select id="template-choice">
+              <option value="suminagashi">墨流し（汎用）</option>
+              <option value="custom">選択した画像</option>
+            </select>
+          </div>
           <div class="background-choice"><img id="thumbnail" alt=""><div><strong id="background-name">墨流し</strong><small id="background-info">汎用テンプレート</small></div></div>
           <label class="file-select" for="background-file"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-4 5 6"/></svg>画像を選択<input id="background-file" type="file" accept="image/*"></label>
           <p class="hint">PNG・JPEG・WebPなど。選択した画像は「元の比率」でも保存できます。</p>
-        </div>
-        <div id="style-panel" class="editor-body" hidden>
-          <div class="section-heading"><h3>文字の配置</h3><button type="button" class="text-button" id="reset-style">初期値に戻す</button></div>
+        </section>
+        <section id="style-panel" class="panel editor-body" aria-labelledby="style-title">
+          <div class="section-heading"><h2 id="style-title">文字と下線</h2><button type="button" class="text-button" id="reset-style">初期値に戻す</button></div>
+          <div class="layout-choices">
+            <label for="columns">名簿の列数<select id="columns"><option value="1">1列</option><option value="2" selected>2列</option></select></label>
+            <label for="writingMode">名前の書き方<select id="writingMode"><option value="horizontal">横書き</option><option value="vertical">縦書き</option></select></label>
+          </div>
           <div id="position-fields"></div>
-          <label class="color-row">文字色 <input id="textColor" type="color" value="#1a1a1a"></label>
+          <label class="color-row">文字色 <input id="textColor" type="color" value="#273a33"></label>
           <div class="divider"></div>
           <h3>下線</h3>
           <label class="check"><input id="gradMode" type="checkbox" checked>3色グラデーション</label>
           <div class="swatches" id="gradient-colors">
-            <label><input id="gradStart" type="color" value="#ff0000">左</label>
-            <label><input id="gradMid" type="color" value="#0000ff">中央</label>
-            <label><input id="gradEnd" type="color" value="#ffff00">右</label>
+            <label><input id="gradStart" type="color" value="#647e6c"><span id="grad-start-side">左</span></label>
+            <label><input id="gradMid" type="color" value="#b09a62">中央</label>
+            <label><input id="gradEnd" type="color" value="#839985"><span id="grad-end-side">右</span></label>
           </div>
           <div id="line-fields"></div>
           <label class="check"><input id="neonEffect" type="checkbox">下線をぼかす</label>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
     <div id="feedback" role="status" aria-live="polite"></div>
   </main>
-  <footer class="shell"><span>画像と名簿はお使いのブラウザ内で処理します。</span><a href="https://github.com/Lain96/castgen">原作 Lain96 / castgen</a></footer>
+  <footer class="shell">画像と名簿はお使いのブラウザ内で処理します。</footer>
   <dialog id="guide">
     <div class="section-heading"><h2>使い方</h2><button type="button" class="quiet" id="close-guide">閉じる</button></div>
     <ol>
-      <li><strong>インスタンス割を貼り付ける</strong><p>元のシートでは B2:B12、D2:D12、F2:F12、H2:H12 の名前の列をまとめてコピーし、「キャスト名」に貼り付けます。4列が順に第1〜第4に入ります。B〜H列をひと続きにコピーする方法にも対応しています。</p></li>
-      <li><strong>名簿を確認する</strong><p>「第1」〜「第4」で切り替え、1行に1名ずつ編集できます。「第○インスタンス」の見出しがあれば、その番号を優先します。[IL]、（後半）、（わかんね）、ゲストの注記は画像から除き、別インスタンスに同じ名前があればお知らせします。</p></li>
-      <li><strong>背景と向きを選ぶ</strong><p>「墨流し」はイベント名の入っていない汎用背景です。デルソティークの原作背景や、手元の画像も選べます。「画像の向き」で横長（1920 × 1080）・縦長（1080 × 1920）を切り替えます。持ち込み画像は全体が収まるように配置し、「元の比率」では正方形などの形も保てます。</p></li>
-      <li><strong>文字を整える</strong><p>「文字と下線」で最初の行の位置、2列の間隔、文字サイズ・色、下線のグラデーションを調整します。設定値はこのブラウザに保存されます。</p></li>
-      <li><strong>PNGで保存する</strong><p>「PNGを保存」は表示中の1枚を、「一括保存」は名簿のあるインスタンスのPNGをZIPにまとめて保存します。対応ブラウザではプレビューを右クリックして画像をコピーし、Discordに貼り付けることもできます。</p></li>
+      <li><strong>名簿を入力する</strong><p>名簿が1つなら「第1」を使います。「キャスト名」に1行につき1名を入力してください。たとえば「レイ（受付）」と入力すると、括弧も含めて画像に載ります。</p></li>
+      <li><strong>複数の名簿を作る</strong><p>「第1」〜「第4」で編集する名簿を選べます。表計算ソフトから貼り付けるときは、1つの名簿を1列にまとめ、画像に載せたいセルを2〜4列分コピーします。左の列から順に第1、第2…に入ります。</p></li>
+      <li><strong>背景と画像の向きを選ぶ</strong><p>背景は「墨流し」から始まります。「画像を選択」で手元の画像を使えます。プレビューの「画像の向き」で横長・縦長を選びます。手元の画像には「元の比率」も使えます。</p></li>
+      <li><strong>名前の並べ方を決める</strong><p>「名簿と背景」の下にある「文字と下線」で、1列・2列と横書き・縦書きを組み合わせます。縦書きでは名前を上から下に読み、線は名前の右側に入ります。位置、文字サイズ、色、線の太さやグラデーションはプレビューで確認しながら調整できます。</p></li>
+      <li><strong>画像を保存する</strong><p>「PNGを保存」で表示中の1枚を保存します。「一括保存」では、入力のある名簿のPNGを1つのZIPにまとめます。対応ブラウザでは、プレビューを右クリックして画像をコピーすることもできます。</p></li>
     </ol>
     <p class="hint">選択した画像と名簿はページを閉じると消えます。「元の比率」で長辺4096 pxを超える画像は、縦横比を保って縮小します。</p>
   </dialog>

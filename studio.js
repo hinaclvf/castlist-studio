@@ -11,10 +11,6 @@ let loadRevision = 0;
 let loading = false;
 let exporting = false;
 let feedbackTimer;
-const templates = {
-  suminagashi: { url: "assets/suminagashi.png", name: "墨流し", info: "汎用テンプレート" },
-  dersotique: { url: "assets/dersotique.png", name: "デルソティーク", info: "原作テンプレート" }
-};
 let requestedFormat = "original";
 let selectedFile = null;
 const storageKey = "castlist-studio.style.v1";
@@ -28,16 +24,12 @@ const ranges = [
   { id: "lineWidth", label: "線の太さ", min: 0.5, max: 12, step: 0.5, initial: 1.5 }
 ];
 const defaults = {
+  columns: "2", writingMode: "horizontal",
   ...Object.fromEntries(ranges.map(item => [item.id, item.initial])),
   textColor: "#273a33", gradStart: "#647e6c", gradMid: "#b09a62", gradEnd: "#839985",
   neonEffect: false, gradMode: true
 };
 let style = { ...defaults };
-
-function defaultStyle(kind) {
-  if (kind === "dersotique") return { ...defaults, textColor: "#1a1a1a", gradStart: "#ff0000", gradMid: "#0000ff", gradEnd: "#ffff00" };
-  return defaults;
-}
 
 function announce(message) {
   clearTimeout(feedbackTimer);
@@ -47,7 +39,7 @@ function announce(message) {
 
 function syncButtons() {
   byId("save").disabled = !background || loading || exporting;
-  byId("save-all").disabled = byId("save").disabled || !groups.some(names => names.length);
+  byId("save-all").disabled = byId("save").disabled || !groups.some(names => names.some(hasText));
 }
 
 function typeScale(art) {
@@ -109,54 +101,7 @@ function renderCard(target, names, art, settings, index) {
   const ctx = target.getContext("2d");
   ctx.clearRect(0, 0, width, height);
   paintBackground(ctx, art, index);
-  const scale = typeScale(art);
-  const size = settings.maxFontSize * scale * (names.length > 16 ? 0.85 : 1);
-  const originX = width / 2 + settings.xOffset * width / 1920;
-  const spacing = settings.xSpacing * width / 1920;
-  const top = settings.yOffset * height / 1080;
-  const distance = settings.lineDistance * scale;
-  const lineWidth = settings.lineWidth * scale;
-  const margin = 25 * scale;
-  let clipped = false;
-  ctx.font = "700 " + size + "px " + fontFamily;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  names.forEach((name, i) => {
-    const x = originX + (i % 2 === 0 ? -spacing : spacing) / 2;
-    const y = top + Math.floor(i / 2) * size * 2.2;
-    ctx.fillStyle = settings.textColor;
-    ctx.fillText(name, x, y);
-    const metrics = ctx.measureText(name);
-    const half = metrics.width / 2;
-    const left = x - half - margin;
-    const right = x + half + margin;
-    const gradient = ctx.createLinearGradient(left - 5 * scale, 0, right + 5 * scale, 0);
-    gradient.addColorStop(0, "transparent");
-    gradient.addColorStop(0.2, settings.gradMode ? settings.gradStart : settings.textColor);
-    if (settings.gradMode) gradient.addColorStop(0.5, settings.gradMid);
-    gradient.addColorStop(0.8, settings.gradMode ? settings.gradEnd : settings.textColor);
-    gradient.addColorStop(1, "transparent");
-    ctx.save();
-    ctx.strokeStyle = gradient;
-    ctx.lineWidth = lineWidth;
-    ctx.lineCap = "round";
-    ctx.globalAlpha = 0.7;
-    if (settings.neonEffect) {
-      ctx.shadowBlur = 12 * scale;
-      ctx.shadowColor = settings.gradMode ? settings.gradMid : settings.textColor;
-    }
-    for (const lineY of [y + distance, y + distance + lineWidth * 3]) {
-      ctx.beginPath();
-      ctx.moveTo(left, lineY);
-      ctx.quadraticCurveTo(x, lineY - lineWidth * 0.4, right, lineY);
-      ctx.stroke();
-    }
-    ctx.restore();
-    clipped ||= left < 0 || right > width || y - metrics.actualBoundingBoxAscent < 0 ||
-      y + metrics.actualBoundingBoxDescent > height || y + distance - lineWidth < 0 ||
-      y + distance + lineWidth * 3.5 > height;
-  });
-  return clipped;
+  return drawRoster(ctx, names, art, settings, typeScale(art), fontFamily);
 }
 
 function preview() {
@@ -168,7 +113,7 @@ function syncRoster() {
   let total = 0;
   for (const button of document.querySelectorAll("[data-instance]")) {
     const index = Number(button.dataset.instance);
-    const count = groups[index].length;
+    const count = groups[index].filter(hasText).length;
     total += count;
     button.setAttribute("aria-pressed", String(index === selected));
     button.querySelector("span").textContent = count + " 名";
@@ -176,7 +121,7 @@ function syncRoster() {
   const label = "第" + (selected + 1) + "インスタンス";
   byId("current-label").textContent = label;
   namesField.setAttribute("aria-label", label + "のキャスト名");
-  canvas.setAttribute("aria-label", label + "のキャスト表（" + groups[selected].length + "名）");
+  canvas.setAttribute("aria-label", label + "のキャスト表（" + groups[selected].filter(hasText).length + "名）");
   byId("total-count").textContent = "合計 " + total + " 名";
   const duplicates = duplicatedNames(groups);
   byId("duplicates").hidden = !duplicates.length;
@@ -201,10 +146,6 @@ namesField.addEventListener("paste", event => {
   applyTable(table);
 });
 namesField.addEventListener("input", () => {
-  if (namesField.value.includes("\t")) {
-    applyTable(readTable(namesField.value));
-    return;
-  }
   sourceText[selected] = namesField.value;
   syncRoster();
 });
@@ -213,14 +154,6 @@ for (const button of document.querySelectorAll("[data-instance]")) {
     selected = Number(button.dataset.instance);
     namesField.value = sourceText[selected];
     syncRoster();
-  });
-}
-for (const button of document.querySelectorAll("[data-mode]")) {
-  button.addEventListener("click", () => {
-    for (const tab of document.querySelectorAll("[data-mode]")) {
-      tab.setAttribute("aria-pressed", String(tab === button));
-      byId(tab.dataset.mode + "-panel").hidden = tab !== button;
-    }
   });
 }
 
@@ -257,12 +190,14 @@ function syncStyle() {
     byId(item.id + "-value").value = value;
     byId(item.id).setAttribute("aria-valuetext", value);
   }
+  byId("xSpacing").closest(".range").hidden = style.columns === "1";
+  byId("grad-start-side").textContent = style.writingMode === "vertical" ? "上" : "左";
+  byId("grad-end-side").textContent = style.writingMode === "vertical" ? "下" : "右";
   byId("gradient-colors").querySelectorAll("input").forEach(input => { input.disabled = !style.gradMode; });
 }
 
 function styleChanged() {
-  const initial = defaultStyle(background?.kind);
-  const overrides = Object.fromEntries(Object.entries(style).filter(([key, value]) => value !== initial[key]));
+  const overrides = Object.fromEntries(Object.entries(style).filter(([key, value]) => value !== defaults[key]));
   try { localStorage.setItem(storageKey, JSON.stringify(overrides)); } catch { /* Storage is optional. */ }
   syncStyle();
   preview();
@@ -277,6 +212,8 @@ try {
     if (input.type === "range" && Number.isFinite(value)) {
       input.value = value;
       style[key] = input.valueAsNumber;
+    } else if (input instanceof HTMLSelectElement && Array.from(input.options).some(option => option.value === value)) {
+      style[key] = value;
     } else if (typeof initial === "boolean" && typeof value === "boolean") {
       style[key] = value;
     } else if (input.type === "color" && /^#[a-f\d]{6}$/i.test(value)) {
@@ -293,7 +230,7 @@ for (const key of Object.keys(style)) {
   });
 }
 byId("reset-style").addEventListener("click", () => {
-  style = { ...defaultStyle(background?.kind) };
+  style = { ...defaults };
   styleChanged();
   announce("文字と下線を初期値に戻しました。");
 });
@@ -327,11 +264,12 @@ for (const button of document.querySelectorAll("[data-format]")) {
   });
 }
 
-async function loadBackground(kind, file) {
+async function loadBackground(file = null) {
   const revision = ++loadRevision;
   loading = true;
   syncButtons();
-  const url = file ? URL.createObjectURL(file) : templates[kind].url;
+  const kind = file ? "custom" : "suminagashi";
+  const url = file ? URL.createObjectURL(file) : "assets/suminagashi.png";
   const image = new Image();
   try {
     image.src = url;
@@ -346,18 +284,13 @@ async function loadBackground(kind, file) {
       ctx.getImageData(0, 0, 1, 1);
     }
     const previous = background;
-    const previousDefaults = defaultStyle(previous?.kind);
-    const nextDefaults = defaultStyle(kind);
-    for (const key of Object.keys(style)) {
-      if (style[key] === previousDefaults[key]) style[key] = nextDefaults[key];
-    }
     background = { image, url, kind };
     if (file) selectedFile = file;
-    byId("template-choice").querySelector('[value="custom"]').hidden = !selectedFile;
+    byId("background-switch").hidden = !selectedFile;
     byId("template-choice").value = kind;
     byId("thumbnail").src = url;
-    byId("background-name").textContent = file ? file.name : templates[kind].name;
-    byId("background-info").textContent = file ? image.naturalWidth + " × " + image.naturalHeight + " px" : templates[kind].info;
+    byId("background-name").textContent = file ? file.name : "墨流し";
+    byId("background-info").textContent = file ? image.naturalWidth + " × " + image.naturalHeight + " px" : "汎用テンプレート";
     updateFormat();
     if (previous?.kind === "custom") URL.revokeObjectURL(previous.url);
     if (file) announce("背景画像を変更しました。");
@@ -377,11 +310,10 @@ async function loadBackground(kind, file) {
 byId("background-file").addEventListener("change", event => {
   const file = event.target.files[0];
   event.target.value = "";
-  if (file) loadBackground("custom", file);
+  if (file) loadBackground(file);
 });
 byId("template-choice").addEventListener("change", event => {
-  const kind = event.target.value;
-  loadBackground(kind, kind === "custom" ? selectedFile : null);
+  loadBackground(event.target.value === "custom" ? selectedFile : null);
 });
 
 async function exportCards(all) {
@@ -389,7 +321,7 @@ async function exportCards(all) {
   const art = background;
   const settings = { ...style };
   const cards = groups.map((names, index) => ({ names: [...names], index }))
-    .filter(card => all ? card.names.length : card.index === selected);
+    .filter(card => all ? card.names.some(hasText) : card.index === selected);
   if (!cards.length) return;
   exporting = true;
   syncButtons();
@@ -429,4 +361,4 @@ byId("close-guide").addEventListener("click", () => byId("guide").close());
 document.fonts.addEventListener("loadingdone", preview);
 syncStyle();
 syncRoster();
-loadBackground("suminagashi", null);
+loadBackground();
